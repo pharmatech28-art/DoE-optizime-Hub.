@@ -290,6 +290,7 @@
         <div class="grid" style="margin-top:12px;">
           <div class="kpi"><small>Pharmacologic Action / Class</small><div id="classBox" class="hint">Pending</div></div>
           <div class="kpi"><small>BCS Classification</small><div id="bcsBox" class="hint">Pending</div></div>
+          <div class="kpi"><small>Marketed Dosage Forms</small><div id="dosageBox" class="hint">Pending</div></div>
           <div class="kpi"><small>Melting Point</small><div id="mpBox" class="hint">Pending</div></div>
           <div class="kpi"><small>Partition Coefficient (logP)</small><div id="logpBox" class="hint">Pending</div></div>
           <div class="kpi"><small>Solubility Notes (with Solvent Categories &amp; Best Solvent)</small><div id="solBox" class="hint">Pending</div></div>
@@ -433,6 +434,7 @@
       quinine: {
         action: "Antimalarial (blood schizonticide; inhibits heme polymerization in Plasmodium spp.)",
         bcs: "BCS Class II (Est.)",
+        dosageForms: "Capsules, Tablets, Injection (IV/IM)",
         meltingPoint: "177 °C (free base, literature)",
         wavelength: 334,
         conc: "2, 4, 6, 8, 10",
@@ -452,6 +454,7 @@
       metformin: {
         action: "Antidiabetic / Biguanide (reduces hepatic gluconeogenesis & improves insulin sensitivity)",
         bcs: "BCS Class III (Est.)",
+        dosageForms: "Tablets (IR / ER), Oral Solution, Suspension",
         meltingPoint: "223–226 °C (Metformin HCl, literature)",
         wavelength: 233,
         conc: "2, 5, 8, 11, 14",
@@ -471,6 +474,7 @@
       ibuprofen: {
         action: "NSAID — Analgesic, Antipyretic & Anti-inflammatory (COX-1/COX-2 inhibitor)",
         bcs: "BCS Class II (Est.)",
+        dosageForms: "Tablets, Capsules, Oral Suspension, Injection (IV), Topical Gel",
         meltingPoint: "75–78 °C (literature)",
         wavelength: 222,
         conc: "5, 10, 15, 20, 25",
@@ -490,6 +494,7 @@
       paracetamol: {
         action: "Analgesic & Antipyretic (non-opioid; central COX inhibition)",
         bcs: "BCS Class I / III (Est.)",
+        dosageForms: "Tablets, Capsules, Oral Suspension / Syrup, Suppositories, Injection (IV)",
         meltingPoint: "168–172 °C (literature)",
         wavelength: 243,
         conc: "2, 6, 10, 14, 18",
@@ -509,6 +514,7 @@
       acetaminophen: {
         action: "Analgesic & Antipyretic (non-opioid; central COX inhibition)",
         bcs: "BCS Class I / III (Est.)",
+        dosageForms: "Tablets, Capsules, Oral Suspension / Syrup, Suppositories, Injection (IV)",
         meltingPoint: "168–172 °C (literature)",
         wavelength: 243,
         conc: "2, 6, 10, 14, 18",
@@ -529,6 +535,7 @@
 
     let latestCSV = "";
     let activeDrug = "quinine";
+    let activeDosageForms = "Capsules, Tablets, Injection (IV/IM)";
 
     function switchTab(name, btn) {
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
@@ -544,7 +551,8 @@
         o.value = k; o.textContent = k; sel.appendChild(o);
       });
       syncFormMeta();
-      applyDrugCalibrationProfile("quinine", "BCS Class II (Est.)");
+      document.getElementById("dosageBox").textContent = activeDosageForms;
+      applyDrugCalibrationProfile("quinine", "BCS Class II (Est.)", activeDosageForms);
     }
 
     function syncFormMeta() {
@@ -579,9 +587,10 @@
       return `${bcsBase} — Oral OSD`;
     }
 
-    function applyDrugCalibrationProfile(drugName, bcsLabel) {
+    function applyDrugCalibrationProfile(drugName, bcsLabel, dosageFormsText) {
       const key = (drugName || "").trim().toLowerCase();
       activeDrug = drugName || "API";
+      activeDosageForms = dosageFormsText || (DRUG_PROFILES[key] && DRUG_PROFILES[key].dosageForms) || "Check openFDA labels below";
       const profile = DRUG_PROFILES[key] || (() => {
         if (bcsLabel.includes("III")) {
           return {
@@ -623,7 +632,7 @@
       document.getElementById("cosolventSpec").value = profile.cosolvent;
 
       document.getElementById("calibDrugBanner").innerHTML =
-        `Active Drug: <strong>${activeDrug}</strong> &bull; <strong>${bcsLabel}</strong> &bull; Suggested Range: <strong>${profile.conc} µg/mL</strong> at <strong>${profile.wavelength} nm</strong>.`;
+        `Active Drug: <strong>${activeDrug}</strong> &bull; <strong>${bcsLabel}</strong> &bull; Marketed Dosage Forms: <strong>${activeDosageForms}</strong> &bull; Range: <strong>${profile.conc} µg/mL</strong> at <strong>${profile.wavelength} nm</strong>.`;
       document.getElementById("stockPrepBox").innerHTML =
         `<strong>Stock Solution Preparation (${activeDrug}):</strong><br>${profile.stockPrep}`;
       document.getElementById("calibStepsList").innerHTML = `
@@ -833,30 +842,38 @@
       const bcsBase = estimateBcsClass(xlogpVal, notes.slice(0, 5).join(" "), q);
       const catKey = document.getElementById("formCategory").value;
       document.getElementById("bcsBox").textContent = formatBcsForCategory(bcsBase, catKey);
-      applyDrugCalibrationProfile(q, bcsBase);
 
       if (DRUG_PROFILES[key] && DRUG_PROFILES[key].action) {
         document.getElementById("classBox").textContent = DRUG_PROFILES[key].action;
       }
 
+      let liveDosageForms = (DRUG_PROFILES[key] && DRUG_PROFILES[key].dosageForms) || "";
       try {
-        const fr = await fetch(`https://api.fda.gov/drug/label.json?search=openfda.generic_name:"${encodeURIComponent(fdaQuery)}"&limit=6`);
+        const fr = await fetch(`https://api.fda.gov/drug/label.json?search=openfda.generic_name:"${encodeURIComponent(fdaQuery)}"&limit=10`);
         if (fr.ok) {
           const results = (await fr.json()).results || [];
           const cls = new Set();
+          const formsSet = new Set();
           const rows = results.map(r => {
             const o = r.openfda || {};
             (o.pharm_class_epc || []).forEach(c => cls.add(c));
+            (o.dosage_form || []).forEach(f => formsSet.add(f));
             return `<tr><td>${(o.brand_name || ["N/A"]).join(", ")}</td><td>${(o.dosage_form || ["N/A"]).join(", ")}</td><td>${(o.route || ["N/A"]).join(", ")}</td></tr>`;
           }).join("");
           if (!DRUG_PROFILES[key] || !DRUG_PROFILES[key].action) {
             document.getElementById("classBox").textContent = Array.from(cls).join(", ") || "Not listed";
+          }
+          if (formsSet.size) {
+            liveDosageForms = Array.from(formsSet).join(", ");
           }
           document.getElementById("fdaTable").innerHTML = `<table><thead><tr><th>Brand</th><th>Dosage Form</th><th>Route</th></tr></thead><tbody>${rows}</tbody></table>`;
         }
       } catch {
         document.getElementById("fdaTable").innerHTML = `<div class="banner warn">openFDA lookup failed.</div>`;
       }
+
+      document.getElementById("dosageBox").textContent = liveDosageForms || "Check openFDA / DailyMed";
+      applyDrugCalibrationProfile(q, bcsBase, liveDosageForms);
 
       try {
         const dr = await fetch(`https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json?drug_name=${encodeURIComponent(fdaQuery)}&pagesize=5`);
