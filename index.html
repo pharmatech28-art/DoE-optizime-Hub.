@@ -289,6 +289,7 @@
         <p id="lookupStatus" class="hint">Ready for query.</p>
         <div class="grid" style="margin-top:12px;">
           <div class="kpi"><small>Pharmacologic Class</small><div id="classBox" class="hint">Pending</div></div>
+          <div class="kpi"><small>BCS Classification</small><div id="bcsBox" class="hint">Pending</div></div>
           <div class="kpi"><small>Partition Coefficient (logP)</small><div id="logpBox" class="hint">Pending</div></div>
           <div class="kpi"><small>Solubility Notes</small><div id="solBox" class="hint">Pending</div></div>
           <div class="kpi"><small>Best Soluble Solvent</small><div id="solventBox" class="hint">Pending</div></div>
@@ -314,9 +315,10 @@
           <h2>Calibration Curve</h2>
           <span class="chip">Linear Fit &amp; Media</span>
         </div>
-        <div class="grid">
+        <div id="calibDrugBanner" class="banner">Active Drug: <strong>quinine</strong> &bull; BCS &amp; media profile syncs automatically from Drug &amp; Standards.</div>
+        <div class="grid" style="margin-top:12px;">
           <div>
-            <label for="concVals">Concentrations (comma-separated)</label>
+            <label for="concVals">Concentrations (µg/mL, drug-dependent)</label>
             <input id="concVals" value="2, 4, 6, 8, 10" />
           </div>
           <div>
@@ -325,7 +327,7 @@
           </div>
           <div>
             <label for="wavelengthNm">Calibration Wavelength (nm)</label>
-            <input id="wavelengthNm" type="number" step="0.1" value="254" />
+            <input id="wavelengthNm" type="number" step="0.1" value="334" />
           </div>
           <div>
             <label for="blankSpec">Calibration Blank</label>
@@ -334,6 +336,7 @@
           <div>
             <label for="bufferSpec">Recommended Buffer Name</label>
             <select id="bufferSpec">
+              <option value="0.1 N HCl / Sulfuric acid 0.05 M (Fluorescence/UV)">0.1 N HCl / Sulfuric acid 0.05 M (Fluorescence/UV)</option>
               <option value="Potassium phosphate buffer pH 6.8 (USP)">Potassium phosphate buffer pH 6.8 (USP)</option>
               <option value="Phosphate-buffered saline (PBS) pH 7.4">Phosphate-buffered saline (PBS) pH 7.4</option>
               <option value="0.1 N HCl / Sodium acetate buffer pH 4.5">0.1 N HCl / Sodium acetate buffer pH 4.5</option>
@@ -357,12 +360,12 @@
         <div id="calibChart" class="chart-box"></div>
         <div id="calibMediaNote" class="banner"></div>
         <div class="banner" style="margin-top:12px;">
-          <strong>How to Build the Calibration Curve:</strong>
-          <ol class="proc-list">
-            <li>Prepare a concentrated stock solution in a solvent that fully dissolves the API (e.g., methanol/DMSO), then sonicate and verify clarity.</li>
-            <li>Perform serial dilutions using the selected buffer/co-solvent mixture to make at least 5–6 levels spanning 80–120% (or expected assay range).</li>
-            <li>Zero the instrument using the matched blank (same buffer + co-solvent ratio without API) at the chosen wavelength.</li>
-            <li>Measure standards in ascending order (preferably in triplicate), fit y = mx + b, and confirm R&sup2; &ge; 0.999 (or method-specified acceptance) with low residuals.</li>
+          <strong>How to Build the Calibration Curve (Drug-Specific):</strong>
+          <ol id="calibStepsList" class="proc-list">
+            <li>Prepare a stock solution of <strong>quinine</strong> in a compatible solvent/acidic medium, sonicate, and confirm clarity.</li>
+            <li>Dilute serially into the drug-dependent range (<strong>2, 4, 6, 8, 10 µg/mL</strong>) using the selected buffer and co-solvent.</li>
+            <li>Zero the detector at <strong>334 nm</strong> using the matched blank (same buffer + co-solvent without API).</li>
+            <li>Measure standards in ascending order, fit y = mx + b, and verify R&sup2; &ge; 0.999 before assaying unknowns.</li>
           </ol>
         </div>
       </div>
@@ -397,25 +400,79 @@
       "Solid Oral (Tablets / Capsules)": {
         factors: ["Binder (%)", "Disintegrant (%)", "Compression (kN)", "Lubricant (%)"],
         rec: "Box-Behnken (BBD) or CCD",
-        eval: "Weight variation, hardness, friability, disintegration, dissolution"
+        eval: "Weight variation, hardness, friability, disintegration, dissolution",
+        bcsHint: "BCS I/II focus on dissolution; BCS III/IV focus on permeability &amp; enabling carriers"
       },
       "Nanocarriers (NPs / Liposomes / SLN)": {
         factors: ["Polymer/Lipid (mg/mL)", "Surfactant (%)", "Sonication (min)", "Speed (rpm)"],
         rec: "Box-Behnken (BBD)",
-        eval: "Particle size, PDI, zeta potential, entrapment efficiency, release"
+        eval: "Particle size, PDI, zeta potential, entrapment efficiency, release",
+        bcsHint: "BCS II/IV benefit most from lipid/polymeric nanocarriers to raise apparent solubility"
       },
       "Semi-Solid (Gels / Creams / Ointments)": {
         factors: ["Gelling Agent (%)", "Oil Phase (%)", "Emulsifier (%)", "Mixing (rpm)"],
         rec: "CCD or Mixture Design",
-        eval: "pH, viscosity, spreadability, extrudability, permeation"
+        eval: "pH, viscosity, spreadability, extrudability, permeation",
+        bcsHint: "Topical partition/flux aligns with logP &amp; vehicle saturation rather than oral BCS"
       },
       "Herbal / Extracts (Phytopharmaceuticals)": {
         factors: ["Time (min)", "Solvent Ratio", "Temp (°C)", "Ethanol (%)"],
         rec: "CCD or Box-Behnken (BBD)",
-        eval: "Yield, marker assay, HPLC/HPTLC fingerprint, microbial limits"
+        eval: "Yield, marker assay, HPLC/HPTLC fingerprint, microbial limits",
+        bcsHint: "Marker-based BCS grouping (e.g., alkaloids/flavonoids) guides extraction &amp; dissolution"
       }
     };
+
+    const DRUG_PROFILES = {
+      quinine: {
+        bcs: "BCS Class II (Est.)",
+        wavelength: 334,
+        conc: "2, 4, 6, 8, 10",
+        resp: "0.18, 0.37, 0.55, 0.74, 0.92",
+        buffer: "0.1 N HCl / Sulfuric acid 0.05 M (Fluorescence/UV)",
+        cosolvent: "Methanol (HPLC/UV grade, 10–30%)",
+        blank: "0.05 M H2SO4 / matched diluent (no quinine)"
+      },
+      metformin: {
+        bcs: "BCS Class III (Est.)",
+        wavelength: 233,
+        conc: "2, 5, 8, 11, 14",
+        resp: "0.16, 0.41, 0.65, 0.89, 1.14",
+        buffer: "Potassium phosphate buffer pH 6.8 (USP)",
+        cosolvent: "Acetonitrile (low UV cutoff, 10–40%)",
+        blank: "Phosphate buffer pH 6.8 (no metformin)"
+      },
+      ibuprofen: {
+        bcs: "BCS Class II (Est.)",
+        wavelength: 222,
+        conc: "5, 10, 15, 20, 25",
+        resp: "0.21, 0.43, 0.64, 0.86, 1.07",
+        buffer: "Phosphate-buffered saline (PBS) pH 7.4",
+        cosolvent: "Methanol (HPLC/UV grade, 10–30%)",
+        blank: "PBS pH 7.4 + matched methanol (no ibuprofen)"
+      },
+      paracetamol: {
+        bcs: "BCS Class I / III (Est.)",
+        wavelength: 243,
+        conc: "2, 6, 10, 14, 18",
+        resp: "0.15, 0.44, 0.73, 1.02, 1.31",
+        buffer: "0.1 N HCl / Sodium acetate buffer pH 4.5",
+        cosolvent: "Methanol (HPLC/UV grade, 10–30%)",
+        blank: "0.1 N HCl / matched diluent (no paracetamol)"
+      },
+      acetaminophen: {
+        bcs: "BCS Class I / III (Est.)",
+        wavelength: 243,
+        conc: "2, 6, 10, 14, 18",
+        resp: "0.15, 0.44, 0.73, 1.02, 1.31",
+        buffer: "0.1 N HCl / Sodium acetate buffer pH 4.5",
+        cosolvent: "Methanol (HPLC/UV grade, 10–30%)",
+        blank: "0.1 N HCl / matched diluent (no acetaminophen)"
+      }
+    };
+
     let latestCSV = "";
+    let activeDrug = "quinine";
 
     function switchTab(name, btn) {
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
@@ -431,13 +488,71 @@
         o.value = k; o.textContent = k; sel.appendChild(o);
       });
       syncFormMeta();
+      applyDrugCalibrationProfile("quinine", "BCS Class II (Est.)");
     }
 
     function syncFormMeta() {
-      const item = CATEGORIES[document.getElementById("formCategory").value];
+      const catKey = document.getElementById("formCategory").value;
+      const item = CATEGORIES[catKey];
       document.getElementById("formMeta").innerHTML =
-        `<strong>Recommended:</strong> ${item.rec} &nbsp;|&nbsp; <strong>Evaluations:</strong> ${item.eval}`;
+        `<strong>Recommended:</strong> ${item.rec} &nbsp;|&nbsp; <strong>Evaluations:</strong> ${item.eval} &nbsp;|&nbsp; <strong>BCS Note:</strong> ${item.bcsHint}`;
       renderFactors();
+      if (document.getElementById("bcsBox").textContent !== "Pending") {
+        const currentText = document.getElementById("bcsBox").textContent;
+        const baseClass = currentText.split(" (")[0];
+        document.getElementById("bcsBox").textContent = formatBcsForCategory(baseClass, catKey);
+      }
+    }
+
+    function estimateBcsClass(xlogp, notesText, drugName) {
+      const key = (drugName || "").trim().toLowerCase();
+      if (DRUG_PROFILES[key]) return DRUG_PROFILES[key].bcs;
+      const t = (notesText || "").toLowerCase();
+      const highSol = t.includes("soluble in water") || t.includes("freely soluble") || t.includes("very soluble") || (typeof xlogp === "number" && xlogp < 0.5);
+      const highPerm = typeof xlogp === "number" && xlogp >= 1.0;
+      if (highSol && highPerm) return "BCS Class I (Est.)";
+      if (!highSol && highPerm) return "BCS Class II (Est.)";
+      if (highSol && !highPerm) return "BCS Class III (Est.)";
+      return "BCS Class IV (Est.)";
+    }
+
+    function formatBcsForCategory(bcsBase, catKey) {
+      if (catKey.includes("Nanocarriers")) return `${bcsBase} — Nano-enabling target`;
+      if (catKey.includes("Semi-Solid")) return `${bcsBase} — Topical flux check`;
+      if (catKey.includes("Herbal")) return `${bcsBase} — Marker-based`;
+      return `${bcsBase} — Oral OSD`;
+    }
+
+    function applyDrugCalibrationProfile(drugName, bcsLabel) {
+      const key = (drugName || "").trim().toLowerCase();
+      activeDrug = drugName || "API";
+      const profile = DRUG_PROFILES[key] || (() => {
+        if (bcsLabel.includes("III")) {
+          return { wavelength: 235, conc: "5, 10, 15, 20, 25", resp: "0.19, 0.39, 0.58, 0.77, 0.96", buffer: "Potassium phosphate buffer pH 6.8 (USP)", cosolvent: "Acetonitrile (low UV cutoff, 10–40%)", blank: "Phosphate buffer pH 6.8 (no API)" };
+        }
+        if (bcsLabel.includes("IV")) {
+          return { wavelength: 260, conc: "1, 3, 5, 7, 9", resp: "0.12, 0.35, 0.58, 0.81, 1.04", buffer: "Phosphate-buffered saline (PBS) pH 7.4", cosolvent: "DMSO (<1–2% final assay)", blank: "PBS pH 7.4 + matched cosolvent (no API)" };
+        }
+        if (bcsLabel.includes("I")) {
+          return { wavelength: 245, conc: "4, 8, 12, 16, 20", resp: "0.20, 0.41, 0.61, 0.82, 1.02", buffer: "0.1 N HCl / Sodium acetate buffer pH 4.5", cosolvent: "Methanol (HPLC/UV grade, 10–30%)", blank: "Matched buffer + methanol (no API)" };
+        }
+        return { wavelength: 254, conc: "2, 5, 10, 15, 20", resp: "0.14, 0.36, 0.71, 1.06, 1.40", buffer: "Phosphate-buffered saline (PBS) pH 7.4", cosolvent: "Methanol (HPLC/UV grade, 10–30%)", blank: "Matched buffer + methanol (no API)" };
+      })();
+
+      document.getElementById("concVals").value = profile.conc;
+      document.getElementById("respVals").value = profile.resp;
+      document.getElementById("wavelengthNm").value = profile.wavelength;
+      document.getElementById("blankSpec").value = profile.blank;
+      document.getElementById("bufferSpec").value = profile.buffer;
+      document.getElementById("cosolventSpec").value = profile.cosolvent;
+
+      document.getElementById("calibDrugBanner").innerHTML =
+        `Active Drug: <strong>${activeDrug}</strong> &bull; <strong>${bcsLabel}</strong> &bull; Suggested Range: <strong>${profile.conc} µg/mL</strong> at <strong>${profile.wavelength} nm</strong>.`;
+      document.getElementById("calibStepsList").innerHTML = `
+        <li>Prepare a stock solution of <strong>${activeDrug}</strong> in a compatible solvent/medium, sonicate, and verify clarity.</li>
+        <li>Dilute serially into the drug-dependent range (<strong>${profile.conc} µg/mL</strong>) using <strong>${profile.buffer}</strong> + <strong>${profile.cosolvent}</strong>.</li>
+        <li>Zero the detector at <strong>${profile.wavelength} nm</strong> using <strong>${profile.blank}</strong>.</li>
+        <li>Measure standards in ascending order, fit y = mx + b, and confirm R&sup2; &ge; 0.999 before assaying unknowns.</li>`;
     }
 
     function renderFactors() {
@@ -586,6 +701,11 @@
         }
       } catch { document.getElementById("propTable").innerHTML = `<div class="banner warn">PubChem lookup failed.</div>`; }
 
+      const bcsBase = estimateBcsClass(xlogpVal, notes.slice(0, 5).join(" "), q);
+      const catKey = document.getElementById("formCategory").value;
+      document.getElementById("bcsBox").textContent = formatBcsForCategory(bcsBase, catKey);
+      applyDrugCalibrationProfile(q, bcsBase);
+
       try {
         const fr = await fetch(`https://api.fda.gov/drug/label.json?search=openfda.generic_name:"${encodeURIComponent(q)}"&limit=6`);
         if (fr.ok) {
@@ -625,7 +745,7 @@
           <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#94a3b8" />
           <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="#94a3b8" />
           ${line}${dots}
-          <text x="${w / 2}" y="${h - 8}" text-anchor="middle" font-size="12" fill="#475569">Concentration (λ = ${wl} nm)</text>
+          <text x="${w / 2}" y="${h - 8}" text-anchor="middle" font-size="12" fill="#475569">${activeDrug} Concentration (µg/mL, λ = ${wl} nm)</text>
           <text x="16" y="${h / 2}" text-anchor="middle" font-size="12" fill="#475569" transform="rotate(-90 16 ${h / 2})">Response</text>
         </svg>`;
     }
@@ -654,7 +774,7 @@
       const eqText = `y = ${m.toFixed(4)}x ${b >= 0 ? "+" : "-"} ${Math.abs(b).toFixed(4)}`;
       document.getElementById("calibResult").innerHTML =
         `<div class="kpis">
-          <div class="kpi"><small>Equation</small><strong>${eqText}</strong></div>
+          <div class="kpi"><small>Equation (${activeDrug})</small><strong>${eqText}</strong></div>
           <div class="kpi"><small>Slope (m)</small><strong>${m.toFixed(4)}</strong></div>
           <div class="kpi"><small>Intercept (b)</small><strong>${b.toFixed(4)}</strong></div>
           <div class="kpi"><small>R²</small><strong>${r2.toFixed(5)}</strong></div>
@@ -662,8 +782,8 @@
         </div>`;
       renderCalGraph(xs, ys, m, b, wl);
       document.getElementById("calibMediaNote").innerHTML =
-        `<strong>Recommended Buffer:</strong> ${buf} &nbsp;|&nbsp; <strong>Co-Solvent:</strong> ${cosolv} &nbsp;|&nbsp; <strong>Blank:</strong> ${blank}<br>` +
-        `<em>Note:</em> No single buffer fits every drug across all pKa values and UV cutoffs; confirm baseline absorbance at ${wl} nm before running unknowns.`;
+        `<strong>Drug:</strong> ${activeDrug} &nbsp;|&nbsp; <strong>Recommended Buffer:</strong> ${buf} &nbsp;|&nbsp; <strong>Co-Solvent:</strong> ${cosolv} &nbsp;|&nbsp; <strong>Blank:</strong> ${blank}<br>` +
+        `<em>Note:</em> Confirm baseline absorbance at ${wl} nm and verify experimental linearity before assaying unknowns.`;
     }
 
     function runF1F2() {
