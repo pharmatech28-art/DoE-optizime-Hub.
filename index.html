@@ -196,6 +196,14 @@
     th, td { padding: 9px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
     th { background: var(--surface-2); font-weight: 600; }
     .hint { color: var(--muted); font-size: 0.86rem; margin-top: 8px; }
+    .chart-box {
+      margin-top: 14px;
+      background: var(--surface-2);
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+    }
   </style>
 </head>
 <body>
@@ -274,7 +282,9 @@
         <p id="lookupStatus" class="hint">Ready for query.</p>
         <div class="grid" style="margin-top:12px;">
           <div class="kpi"><small>Pharmacologic Class</small><div id="classBox" class="hint">Pending</div></div>
+          <div class="kpi"><small>Partition Coefficient (logP)</small><div id="logpBox" class="hint">Pending</div></div>
           <div class="kpi"><small>Solubility Notes</small><div id="solBox" class="hint">Pending</div></div>
+          <div class="kpi"><small>Suitable Solvents</small><div id="solventBox" class="hint">Pending</div></div>
         </div>
         <div id="propTable" class="table-wrap"></div>
         <div id="fdaTable" class="table-wrap"></div>
@@ -286,7 +296,7 @@
       <div class="card">
         <div class="card-head">
           <h2>Calibration Curve</h2>
-          <span class="chip">Linear Fit</span>
+          <span class="chip">Linear Fit &amp; Media</span>
         </div>
         <div class="grid">
           <div>
@@ -297,11 +307,39 @@
             <label for="respVals">Responses (comma-separated)</label>
             <input id="respVals" value="0.18, 0.37, 0.55, 0.74, 0.92" />
           </div>
+          <div>
+            <label for="wavelengthNm">Calibration Wavelength (nm)</label>
+            <input id="wavelengthNm" type="number" step="0.1" value="254" />
+          </div>
+          <div>
+            <label for="blankSpec">Calibration Blank</label>
+            <input id="blankSpec" value="Matched diluent (Buffer + Solvent, no API)" />
+          </div>
+          <div>
+            <label for="bufferSpec">Buffer System</label>
+            <select id="bufferSpec">
+              <option value="Phosphate Buffer pH 6.8 (USP)">Phosphate Buffer pH 6.8 (USP)</option>
+              <option value="Phosphate Buffer pH 7.4 (PBS)">Phosphate Buffer pH 7.4 (PBS)</option>
+              <option value="0.1 N HCl / Acetate Buffer pH 4.5">0.1 N HCl / Acetate Buffer pH 4.5</option>
+              <option value="Ammonium Acetate / Formate (LC-MS)">Ammonium Acetate / Formate (LC-MS)</option>
+            </select>
+          </div>
+          <div>
+            <label for="cosolventSpec">Organic Co-Solvent</label>
+            <select id="cosolventSpec">
+              <option value="Methanol (HPLC/UV grade, 10–30%)">Methanol (HPLC/UV grade, 10–30%)</option>
+              <option value="Acetonitrile (low UV cutoff, 10–40%)">Acetonitrile (low UV cutoff, 10–40%)</option>
+              <option value="Ethanol (95% / USP, cosolvent)">Ethanol (95% / USP, cosolvent)</option>
+              <option value="DMSO (&lt;1–2% final assay)">DMSO (&lt;1–2% final assay)</option>
+            </select>
+          </div>
         </div>
         <div class="actions">
-          <button class="btn btn-primary" onclick="runCalibration()">Compute Fit</button>
+          <button class="btn btn-primary" onclick="runCalibration()">Compute Fit &amp; Graph</button>
         </div>
         <div id="calibResult"></div>
+        <div id="calibChart" class="chart-box"></div>
+        <div id="calibMediaNote" class="banner"></div>
       </div>
     </section>
 
@@ -460,21 +498,46 @@
       a.click();
     }
 
+    function inferSolvents(xlogp, notesText) {
+      const text = (notesText || "").toLowerCase();
+      const found = [];
+      ["water", "ethanol", "methanol", "acetonitrile", "dmso", "chloroform", "ether", "acetone", "buffer"].forEach(s => {
+        if (text.includes(s)) found.push(s);
+      });
+      if (found.length) return found.join(", ");
+      if (typeof xlogp === "number") {
+        if (xlogp < 1) return "Water / aqueous buffers, methanol, ethanol";
+        if (xlogp <= 3.5) return "Buffer + methanol/acetonitrile, ethanol, DMSO";
+        return "DMSO, ethanol, chloroform/dichloromethane, lipid cosolvents";
+      }
+      return "Check PubChem/USP monograph";
+    }
+
+    function logpGuidance(xlogp) {
+      if (typeof xlogp !== "number" || Number.isNaN(xlogp)) return "N/A";
+      const tag = xlogp < 1 ? "Hydrophilic" : (xlogp <= 3.5 ? "Moderate lipophilicity" : "Lipophilic");
+      return `XLogP: ${xlogp} (${tag})`;
+    }
+
     async function runLookup() {
       const q = document.getElementById("apiInput").value.trim();
       if (!q) return;
       document.getElementById("lookupStatus").textContent = `Querying live sources for "${q}"...`;
+      let xlogpVal = null;
+      let notes = [];
       try {
         const pr = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(q)}/property/MolecularFormula,MolecularWeight,XLogP,TPSA/JSON`);
         if (pr.ok) {
           const p = (await pr.json()).PropertyTable.Properties[0];
+          xlogpVal = p.XLogP;
+          document.getElementById("logpBox").textContent = logpGuidance(xlogpVal);
           document.getElementById("propTable").innerHTML =
-            `<table><thead><tr><th>CID</th><th>Formula</th><th>MW</th><th>XLogP</th><th>TPSA</th></tr></thead><tbody><tr><td>${p.CID}</td><td>${p.MolecularFormula}</td><td>${p.MolecularWeight}</td><td>${p.XLogP ?? "N/A"}</td><td>${p.TPSA ?? "N/A"}</td></tr></tbody></table>`;
+            `<table><thead><tr><th>CID</th><th>Formula</th><th>MW</th><th>XLogP (Partition)</th><th>TPSA</th></tr></thead><tbody><tr><td>${p.CID}</td><td>${p.MolecularFormula}</td><td>${p.MolecularWeight}</td><td>${p.XLogP ?? "N/A"}</td><td>${p.TPSA ?? "N/A"}</td></tr></tbody></table>`;
           const vr = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/compound/${p.CID}/JSON`);
-          const notes = [];
           if (vr.ok) {
             const walk = nodes => (nodes || []).forEach(n => {
-              if ((n.TOCHeading || "").toLowerCase().includes("solubility")) {
+              const h = (n.TOCHeading || "").toLowerCase();
+              if (h.includes("solubility") || h.includes("partition")) {
                 (n.Information || []).forEach(info => ((info.Value || {}).StringWithMarkup || []).forEach(s => {
                   if (s.String && !notes.includes(s.String)) notes.push(s.String);
                 }));
@@ -484,6 +547,7 @@
             walk(((await vr.json()).Record || {}).Section);
           }
           document.getElementById("solBox").textContent = notes[0] || "No solubility text returned.";
+          document.getElementById("solventBox").textContent = inferSolvents(xlogpVal, notes.slice(0, 4).join(" "));
         }
       } catch { document.getElementById("propTable").innerHTML = `<div class="banner warn">PubChem lookup failed.</div>`; }
 
@@ -512,9 +576,32 @@
       document.getElementById("lookupStatus").textContent = `Completed lookup for "${q}".`;
     }
 
+    function renderCalGraph(xs, ys, m, b, wl) {
+      const w = 680, h = 250, padL = 56, padR = 20, padT = 20, padB = 38;
+      const xMin = Math.min(...xs), xMax = Math.max(...xs);
+      const yAll = ys.concat([m * xMin + b, m * xMax + b]);
+      const yMin = Math.min(0, ...yAll), yMax = Math.max(...yAll) * 1.1 || 1;
+      const sx = x => padL + ((x - xMin) / Math.max(xMax - xMin, 1e-9)) * (w - padL - padR);
+      const sy = y => h - padB - ((y - yMin) / Math.max(yMax - yMin, 1e-9)) * (h - padT - padB);
+      const dots = xs.map((x, i) => `<circle cx="${sx(x).toFixed(1)}" cy="${sy(ys[i]).toFixed(1)}" r="4.5" fill="#0f766e" />`).join("");
+      const line = `<line x1="${sx(xMin).toFixed(1)}" y1="${sy(m * xMin + b).toFixed(1)}" x2="${sx(xMax).toFixed(1)}" y2="${sy(m * xMax + b).toFixed(1)}" stroke="#1d4ed8" stroke-width="2.2" />`;
+      document.getElementById("calibChart").innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" width="100%" height="250" role="img" aria-label="Calibration graph">
+          <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#94a3b8" />
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="#94a3b8" />
+          ${line}${dots}
+          <text x="${w / 2}" y="${h - 8}" text-anchor="middle" font-size="12" fill="#475569">Concentration (λ = ${wl} nm)</text>
+          <text x="16" y="${h / 2}" text-anchor="middle" font-size="12" fill="#475569" transform="rotate(-90 16 ${h / 2})">Response</text>
+        </svg>`;
+    }
+
     function runCalibration() {
       const xs = document.getElementById("concVals").value.split(",").map(Number).filter(n => !Number.isNaN(n));
       const ys = document.getElementById("respVals").value.split(",").map(Number).filter(n => !Number.isNaN(n));
+      const wl = document.getElementById("wavelengthNm").value || "254";
+      const blank = document.getElementById("blankSpec").value;
+      const buf = document.getElementById("bufferSpec").value;
+      const cosolv = document.getElementById("cosolventSpec").value;
       if (xs.length !== ys.length || xs.length < 3) {
         document.getElementById("calibResult").innerHTML = `<div class="banner warn">Enter at least 3 paired values.</div>`;
         return;
@@ -526,8 +613,20 @@
       let ssr = 0, sst = 0;
       for (let i = 0; i < n; i++) { ssr += (ys[i] - (m * xs[i] + b)) ** 2; sst += (ys[i] - my) ** 2; }
       const r2 = sst ? 1 - ssr / sst : 1;
+      const sigma = Math.sqrt(ssr / Math.max(n - 2, 1));
+      const lod = m !== 0 ? (3.3 * sigma) / Math.abs(m) : NaN;
+      const loq = m !== 0 ? (10 * sigma) / Math.abs(m) : NaN;
       document.getElementById("calibResult").innerHTML =
-        `<div class="kpis"><div class="kpi"><small>Slope</small><strong>${m.toFixed(4)}</strong></div><div class="kpi"><small>Intercept</small><strong>${b.toFixed(4)}</strong></div><div class="kpi"><small>R²</small><strong>${r2.toFixed(5)}</strong></div></div>`;
+        `<div class="kpis">
+          <div class="kpi"><small>Slope (m)</small><strong>${m.toFixed(4)}</strong></div>
+          <div class="kpi"><small>Intercept (b)</small><strong>${b.toFixed(4)}</strong></div>
+          <div class="kpi"><small>R²</small><strong>${r2.toFixed(5)}</strong></div>
+          <div class="kpi"><small>LOD / LOQ</small><strong>${lod.toFixed(2)} / ${loq.toFixed(2)}</strong></div>
+        </div>`;
+      renderCalGraph(xs, ys, m, b, wl);
+      document.getElementById("calibMediaNote").innerHTML =
+        `<strong>Blank:</strong> ${blank} &nbsp;|&nbsp; <strong>Buffer + Co-solvent:</strong> ${buf} + ${cosolv}<br>` +
+        `<em>Note:</em> No single buffer/solvent works universally for all drugs due to pKa, solubility, and UV-cutoff differences; verify baseline absorbance at ${wl} nm before assay.`;
     }
 
     function runF1F2() {
