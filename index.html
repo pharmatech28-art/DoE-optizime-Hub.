@@ -290,6 +290,7 @@
         <div class="grid" style="margin-top:12px;">
           <div class="kpi"><small>Pharmacologic Action / Class</small><div id="classBox" class="hint">Pending</div></div>
           <div class="kpi"><small>BCS Classification</small><div id="bcsBox" class="hint">Pending</div></div>
+          <div class="kpi"><small>Melting Point</small><div id="mpBox" class="hint">Pending</div></div>
           <div class="kpi"><small>Partition Coefficient (logP)</small><div id="logpBox" class="hint">Pending</div></div>
           <div class="kpi"><small>Solubility Notes (with Solvent Categories &amp; Best Solvent)</small><div id="solBox" class="hint">Pending</div></div>
           <div class="kpi"><small>Best Soluble Solvent</small><div id="solventBox" class="hint">Pending</div></div>
@@ -359,6 +360,7 @@
         <div id="calibResult"></div>
         <div id="calibChart" class="chart-box"></div>
         <div id="calibMediaNote" class="banner"></div>
+        <div id="stockPrepBox" class="banner" style="margin-top:12px;"></div>
         <div class="banner" style="margin-top:12px;">
           <strong>How to Build the Calibration Curve (Drug-Specific):</strong>
           <ol id="calibStepsList" class="proc-list">
@@ -431,12 +433,14 @@
       quinine: {
         action: "Antimalarial (blood schizonticide; inhibits heme polymerization in Plasmodium spp.)",
         bcs: "BCS Class II (Est.)",
+        meltingPoint: "177 °C (free base, literature)",
         wavelength: 334,
         conc: "2, 4, 6, 8, 10",
         resp: "0.18, 0.37, 0.55, 0.74, 0.92",
         buffer: "0.1 N HCl / Sulfuric acid 0.05 M (Fluorescence/UV)",
         cosolvent: "Methanol (HPLC/UV grade, 10–30%)",
         blank: "0.05 M H2SO4 / matched diluent (no quinine)",
+        stockPrep: "Accurately weigh 10.0 mg quinine, transfer to a 10 mL volumetric flask, dissolve in methanol or 0.05 M H2SO4, sonicate 5 min, and make up to volume (1,000 µg/mL primary stock).",
         solubilityCategories: {
           freely: "Ethanol, chloroform, dilute acids (as sulfate/HCl salts)",
           sparingly: "Water (free base: very slightly soluble)",
@@ -448,12 +452,14 @@
       metformin: {
         action: "Antidiabetic / Biguanide (reduces hepatic gluconeogenesis & improves insulin sensitivity)",
         bcs: "BCS Class III (Est.)",
+        meltingPoint: "223–226 °C (Metformin HCl, literature)",
         wavelength: 233,
         conc: "2, 5, 8, 11, 14",
         resp: "0.16, 0.41, 0.65, 0.89, 1.14",
         buffer: "Potassium phosphate buffer pH 6.8 (USP)",
         cosolvent: "Acetonitrile (low UV cutoff, 10–40%)",
         blank: "Phosphate buffer pH 6.8 (no metformin)",
+        stockPrep: "Accurately weigh 10.0 mg Metformin HCl, transfer to a 10 mL volumetric flask, dissolve in potassium phosphate buffer pH 6.8 (or water), sonicate 5 min, and make up to 10 mL (1,000 µg/mL stock). Dilute 1 mL to 10 mL for a 100 µg/mL working stock.",
         solubilityCategories: {
           freely: "Water (as Metformin HCl)",
           sparingly: "Alcohol / Ethanol",
@@ -465,12 +471,14 @@
       ibuprofen: {
         action: "NSAID — Analgesic, Antipyretic & Anti-inflammatory (COX-1/COX-2 inhibitor)",
         bcs: "BCS Class II (Est.)",
+        meltingPoint: "75–78 °C (literature)",
         wavelength: 222,
         conc: "5, 10, 15, 20, 25",
         resp: "0.21, 0.43, 0.64, 0.86, 1.07",
         buffer: "Phosphate-buffered saline (PBS) pH 7.4",
         cosolvent: "Methanol (HPLC/UV grade, 10–30%)",
         blank: "PBS pH 7.4 + matched methanol (no ibuprofen)",
+        stockPrep: "Accurately weigh 10.0 mg ibuprofen, dissolve in 5 mL methanol inside a 10 mL volumetric flask, sonicate until clear, and dilute to 10 mL with methanol (1,000 µg/mL stock). Prepare serial dilutions in PBS pH 7.4.",
         solubilityCategories: {
           freely: "Ethanol, methanol, acetone, chloroform",
           sparingly: "Aqueous alkaline buffers (pH ≥ 6.8–7.4)",
@@ -482,12 +490,14 @@
       paracetamol: {
         action: "Analgesic & Antipyretic (non-opioid; central COX inhibition)",
         bcs: "BCS Class I / III (Est.)",
+        meltingPoint: "168–172 °C (literature)",
         wavelength: 243,
         conc: "2, 6, 10, 14, 18",
         resp: "0.15, 0.44, 0.73, 1.02, 1.31",
         buffer: "0.1 N HCl / Sodium acetate buffer pH 4.5",
         cosolvent: "Methanol (HPLC/UV grade, 10–30%)",
         blank: "0.1 N HCl / matched diluent (no paracetamol)",
+        stockPrep: "Accurately weigh 10.0 mg paracetamol, dissolve in 3 mL methanol (or warm 0.1 N HCl) in a 10 mL volumetric flask, sonicate 5 min, and make up to volume with 0.1 N HCl (1,000 µg/mL stock).",
         solubilityCategories: {
           freely: "Ethanol, methanol, boiling water, alkali hydroxide solutions",
           sparingly: "Cold water, acetone",
@@ -499,12 +509,14 @@
       acetaminophen: {
         action: "Analgesic & Antipyretic (non-opioid; central COX inhibition)",
         bcs: "BCS Class I / III (Est.)",
+        meltingPoint: "168–172 °C (literature)",
         wavelength: 243,
         conc: "2, 6, 10, 14, 18",
         resp: "0.15, 0.44, 0.73, 1.02, 1.31",
         buffer: "0.1 N HCl / Sodium acetate buffer pH 4.5",
         cosolvent: "Methanol (HPLC/UV grade, 10–30%)",
         blank: "0.1 N HCl / matched diluent (no acetaminophen)",
+        stockPrep: "Accurately weigh 10.0 mg acetaminophen, dissolve in 3 mL methanol (or warm 0.1 N HCl) in a 10 mL volumetric flask, sonicate 5 min, and make up to volume with 0.1 N HCl (1,000 µg/mL stock).",
         solubilityCategories: {
           freely: "Ethanol, methanol, boiling water, alkali hydroxide solutions",
           sparingly: "Cold water, acetone",
@@ -572,15 +584,35 @@
       activeDrug = drugName || "API";
       const profile = DRUG_PROFILES[key] || (() => {
         if (bcsLabel.includes("III")) {
-          return { wavelength: 235, conc: "5, 10, 15, 20, 25", resp: "0.19, 0.39, 0.58, 0.77, 0.96", buffer: "Potassium phosphate buffer pH 6.8 (USP)", cosolvent: "Acetonitrile (low UV cutoff, 10–40%)", blank: "Phosphate buffer pH 6.8 (no API)" };
+          return {
+            wavelength: 235, conc: "5, 10, 15, 20, 25", resp: "0.19, 0.39, 0.58, 0.77, 0.96",
+            buffer: "Potassium phosphate buffer pH 6.8 (USP)", cosolvent: "Acetonitrile (low UV cutoff, 10–40%)",
+            blank: "Phosphate buffer pH 6.8 (no API)",
+            stockPrep: `Accurately weigh 10.0 mg ${activeDrug}, dissolve in potassium phosphate buffer pH 6.8 (or water) inside a 10 mL volumetric flask, sonicate 5 min, and make up to volume (1,000 µg/mL stock).`
+          };
         }
         if (bcsLabel.includes("IV")) {
-          return { wavelength: 260, conc: "1, 3, 5, 7, 9", resp: "0.12, 0.35, 0.58, 0.81, 1.04", buffer: "Phosphate-buffered saline (PBS) pH 7.4", cosolvent: "DMSO (<1–2% final assay)", blank: "PBS pH 7.4 + matched cosolvent (no API)" };
+          return {
+            wavelength: 260, conc: "1, 3, 5, 7, 9", resp: "0.12, 0.35, 0.58, 0.81, 1.04",
+            buffer: "Phosphate-buffered saline (PBS) pH 7.4", cosolvent: "DMSO (<1–2% final assay)",
+            blank: "PBS pH 7.4 + matched cosolvent (no API)",
+            stockPrep: `Accurately weigh 10.0 mg ${activeDrug}, dissolve in minimal DMSO or ethanol in a 10 mL volumetric flask, sonicate until clear, and dilute to 10 mL (1,000 µg/mL stock). Keep final DMSO < 1–2% in working dilutions.`
+          };
         }
         if (bcsLabel.includes("I")) {
-          return { wavelength: 245, conc: "4, 8, 12, 16, 20", resp: "0.20, 0.41, 0.61, 0.82, 1.02", buffer: "0.1 N HCl / Sodium acetate buffer pH 4.5", cosolvent: "Methanol (HPLC/UV grade, 10–30%)", blank: "Matched buffer + methanol (no API)" };
+          return {
+            wavelength: 245, conc: "4, 8, 12, 16, 20", resp: "0.20, 0.41, 0.61, 0.82, 1.02",
+            buffer: "0.1 N HCl / Sodium acetate buffer pH 4.5", cosolvent: "Methanol (HPLC/UV grade, 10–30%)",
+            blank: "Matched buffer + methanol (no API)",
+            stockPrep: `Accurately weigh 10.0 mg ${activeDrug}, dissolve in 0.1 N HCl or acetate buffer pH 4.5 in a 10 mL volumetric flask, sonicate 5 min, and dilute to volume (1,000 µg/mL stock).`
+          };
         }
-        return { wavelength: 254, conc: "2, 5, 10, 15, 20", resp: "0.14, 0.36, 0.71, 1.06, 1.40", buffer: "Phosphate-buffered saline (PBS) pH 7.4", cosolvent: "Methanol (HPLC/UV grade, 10–30%)", blank: "Matched buffer + methanol (no API)" };
+        return {
+          wavelength: 254, conc: "2, 5, 10, 15, 20", resp: "0.14, 0.36, 0.71, 1.06, 1.40",
+          buffer: "Phosphate-buffered saline (PBS) pH 7.4", cosolvent: "Methanol (HPLC/UV grade, 10–30%)",
+          blank: "Matched buffer + methanol (no API)",
+          stockPrep: `Accurately weigh 10.0 mg ${activeDrug}, dissolve in 3–5 mL methanol in a 10 mL volumetric flask, sonicate until clear, and make up to volume (1,000 µg/mL stock).`
+        };
       })();
 
       document.getElementById("concVals").value = profile.conc;
@@ -592,11 +624,15 @@
 
       document.getElementById("calibDrugBanner").innerHTML =
         `Active Drug: <strong>${activeDrug}</strong> &bull; <strong>${bcsLabel}</strong> &bull; Suggested Range: <strong>${profile.conc} µg/mL</strong> at <strong>${profile.wavelength} nm</strong>.`;
+      document.getElementById("stockPrepBox").innerHTML =
+        `<strong>Stock Solution Preparation (${activeDrug}):</strong><br>${profile.stockPrep}`;
       document.getElementById("calibStepsList").innerHTML = `
-        <li>Prepare a stock solution of <strong>${activeDrug}</strong> in a compatible solvent/medium, sonicate, and verify clarity.</li>
+        <li>Prepare the primary stock solution of <strong>${activeDrug}</strong> as described above, sonicate, and verify clarity.</li>
         <li>Dilute serially into the drug-dependent range (<strong>${profile.conc} µg/mL</strong>) using <strong>${profile.buffer}</strong> + <strong>${profile.cosolvent}</strong>.</li>
         <li>Zero the detector at <strong>${profile.wavelength} nm</strong> using <strong>${profile.blank}</strong>.</li>
         <li>Measure standards in ascending order, fit y = mx + b, and confirm R&sup2; &ge; 0.999 before assaying unknowns.</li>`;
+
+      runCalibration();
     }
 
     function renderFactors() {
@@ -742,6 +778,7 @@
       document.getElementById("lookupStatus").textContent = `Querying live sources for "${q}"...`;
       let xlogpVal = null;
       let notes = [];
+      let mpNotes = [];
       try {
         const pr = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(q)}/property/MolecularFormula,MolecularWeight,XLogP,TPSA/JSON`);
         if (pr.ok) {
@@ -759,6 +796,18 @@
                   if (s.String && !notes.includes(s.String)) notes.push(s.String);
                 }));
               }
+              if (h.includes("melting point")) {
+                (n.Information || []).forEach(info => {
+                  const v = info.Value || {};
+                  (v.StringWithMarkup || []).forEach(s => {
+                    if (s.String && !mpNotes.includes(s.String)) mpNotes.push(s.String);
+                  });
+                  if (typeof v.Number !== "undefined" && v.Unit) {
+                    const txt = `${v.Number} ${v.Unit}`;
+                    if (!mpNotes.includes(txt)) mpNotes.push(txt);
+                  }
+                });
+              }
               if (n.Section) walk(n.Section);
             });
             walk(((await vr.json()).Record || {}).Section);
@@ -767,6 +816,9 @@
       } catch {
         document.getElementById("propTable").innerHTML = `<div class="banner warn">PubChem lookup failed.</div>`;
       }
+
+      document.getElementById("mpBox").textContent =
+        mpNotes[0] || (DRUG_PROFILES[key] && DRUG_PROFILES[key].meltingPoint) || "Check PubChem / monograph";
 
       const solBreak = buildSolubilityBreakdown(q, xlogpVal, notes);
       document.getElementById("solBox").innerHTML =
@@ -869,7 +921,7 @@
         </div>`;
       renderCalGraph(xs, ys, m, b, wl);
       document.getElementById("calibMediaNote").innerHTML =
-        `<strong>Drug:</strong> ${activeDrug} &nbsp;|&nbsp; <strong>Recommended Buffer:</strong> ${buf} &nbsp;|&nbsp; <strong>Co-Solvent:</strong> ${cosolv} &nbsp;|&nbsp; <strong>Blank:</strong> ${blank}<br>` +
+        `<strong>Drug:</strong> ${activeDrug} &nbsp;|&nbsp; <strong>Suitable Buffer:</strong> ${buf} &nbsp;|&nbsp; <strong>Co-Solvent:</strong> ${cosolv} &nbsp;|&nbsp; <strong>Blank:</strong> ${blank}<br>` +
         `<em>Note:</em> Confirm baseline absorbance at ${wl} nm and verify experimental linearity before assaying unknowns.`;
     }
 
