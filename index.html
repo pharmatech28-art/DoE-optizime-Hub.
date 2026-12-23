@@ -1,1 +1,525 @@
+border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+    }
+    header h1 { margin: 0; font-size: 1.35rem; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+    }
+    nav button {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    nav button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    main { max-width: 1180px; margin: 20px auto; padding: 0 16px 48px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font: inherit;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .btn.secondary { background: #fff; color: var(--ink); border: 1px solid var(--border); }
+    .note {
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      font-size: 0.88rem;
+      margin: 10px 0;
+    }
+    .ok { background: var(--ok-bg); color: var(--ok); }
+    .warn { background: var(--warn-bg); color: var(--warn); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.86rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+    }
+    th { background: var(--bg); }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .metric {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      background: var(--bg);
+    }
+    .metric .label { font-size: 0.78rem; color: var(--muted); }
+    .metric .val { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>QbD &amp; DoE Formulation Optimization Hub</h1>
+    <p>All Formulation Types &bull; DoE Matrix &amp; Calibration &bull; Live openFDA, PubChem &amp; DailyMed Lookup &bull; Marketed Product f1/f2</p>
+  </header>
 
+  <nav>
+    <button class="active" onclick="openTab('doe', this)">1. Design Generator</button>
+    <button onclick="openTab('reg', this)">2. Live Drug, Class, Solubility &amp; Formulation</button>
+    <button onclick="openTab('cal', this)">3. Calibration Curve (ICH Q2)</button>
+    <button onclick="openTab('f2', this)">4. Marketed Product Comparator (f1/f2)</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: DoE Design Generator -->
+    <section id="tab-doe" class="tab active">
+      <div class="card">
+        <h3>Select Formulation Type &amp; Generate DoE Matrix</h3>
+        <div class="grid">
+          <div>
+            <label for="formType">Formulation Category</label>
+            <select id="formType" onchange="updateFormInfo()"></select>
+          </div>
+          <div>
+            <label for="designType">Choose DoE Design</label>
+            <select id="designType" onchange="renderFactorInputs()">
+              <option value="bbd">Box-Behnken (BBD)</option>
+              <option value="ccd">Central Composite (CCD, Face-Centered)</option>
+              <option value="ff">Full Factorial (2^k)</option>
+            </select>
+          </div>
+          <div>
+            <label for="numFactors">Number of Factors (k)</label>
+            <select id="numFactors" onchange="renderFactorInputs()">
+              <option value="2">2</option>
+              <option value="3" selected>3</option>
+              <option value="4">4</option>
+            </select>
+          </div>
+        </div>
+        <div id="formMeta" class="note"></div>
+        <h4>Define Factors &amp; Levels</h4>
+        <div id="factorInputs" class="grid"></div>
+        <button class="btn" onclick="generateMatrix()">Generate Experimental Matrix</button>
+        <button class="btn secondary" onclick="downloadCSV()">Download CSV</button>
+        <div id="matrixOut"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Live Regulatory & Drug Lookup -->
+    <section id="tab-reg" class="tab">
+      <div class="card">
+        <h3>Live Standard-Source Drug Lookup (PubChem, openFDA &amp; DailyMed)</h3>
+        <div class="grid">
+          <div>
+            <label for="drugName">API / Drug Name</label>
+            <input id="drugName" value="quinine" placeholder="e.g., quinine, metformin, ibuprofen" />
+          </div>
+        </div>
+        <button class="btn" onclick="fetchDrugData()">Fetch Live Data</button>
+        <div id="drugStatus" class="muted" style="margin-top:8px;"></div>
+
+        <div class="grid" style="margin-top:12px;">
+          <div class="card" style="margin:0;">
+            <h4>Class of Drug (openFDA EPC / MOA)</h4>
+            <div id="drugClassOut" class="muted">Run a search to view pharmacologic class.</div>
+          </div>
+          <div class="card" style="margin:0;">
+            <h4>Solubility (PubChem PUG-View)</h4>
+            <div id="drugSolOut" class="muted">Run a search to view solubility records.</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px;">
+          <h4>PubChem Physicochemical Properties</h4>
+          <div id="pubchemOut" class="muted">No data loaded yet.</div>
+        </div>
+
+        <div class="card" style="margin-top:12px;">
+          <h4>Formulations &amp; Marketed Products (openFDA Labels)</h4>
+          <div id="fdaOut" class="muted">No data loaded yet.</div>
+        </div>
+
+        <div class="card" style="margin-top:12px;">
+          <h4>NIH DailyMed SPL Labels</h4>
+          <div id="dailymedOut" class="muted">No data loaded yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Calibration Curve -->
+    <section id="tab-cal" class="tab">
+      <div class="card">
+        <h3>Calibration Curve Calculator (ICH Q2 Linearity / LOD / LOQ)</h3>
+        <p class="muted">Standard pharmacopeias do not expose universal live calibration slopes via public API. Enter your standard concentrations and detector responses (UV absorbance or HPLC peak area) to compute regression parameters.</p>
+        <div class="grid">
+          <div>
+            <label for="calX">Concentrations (µg/mL, comma-separated)</label>
+            <input id="calX" value="2, 4, 6, 8, 10" />
+          </div>
+          <div>
+            <label for="calY">Detector Responses (comma-separated)</label>
+            <input id="calY" value="0.18, 0.37, 0.55, 0.74, 0.92" />
+          </div>
+        </div>
+        <button class="btn" onclick="calcCalibration()">Calculate Calibration</button>
+        <div id="calOut"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: f1/f2 Marketed Product Comparator -->
+    <section id="tab-f2" class="tab">
+      <div class="card">
+        <h3>Marketed Product Dissolution Comparison (FDA/EMA f1 &amp; f2)</h3>
+        <div class="grid">
+          <div>
+            <label for="refProf">Reference (Marketed Product) % Release</label>
+            <input id="refProf" value="15, 38, 62, 79, 88, 95" />
+          </div>
+          <div>
+            <label for="testProf">Test (Optimized Formula) % Release</label>
+            <input id="testProf" value="18, 41, 60, 77, 86, 93" />
+          </div>
+        </div>
+        <button class="btn" onclick="calcF1F2()">Calculate f1 &amp; f2</button>
+        <div id="f2Out"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const FORMULATIONS = {
+      "Solid Oral (Tablets / Capsules / Granules)": {
+        factors: ["Binder Conc. (%)", "Disintegrant Conc. (%)", "Compression Force (kN)", "Lubricant Conc. (%)"],
+        rec: "Box-Behnken (BBD) or Central Composite (CCD)",
+        tests: "Weight Variation, Content Uniformity, Hardness & Friability, Disintegration, Dissolution (f1/f2)"
+      },
+      "Novel Drug Delivery (Nanoparticles / Liposomes / SLN / NLC)": {
+        factors: ["Polymer/Lipid Conc. (mg/mL)", "Surfactant Conc. (%)", "Sonication Time (min)", "Homogenization Speed (rpm)"],
+        rec: "Box-Behnken (BBD)",
+        tests: "DLS Particle Size & PDI, Zeta Potential, TEM/SEM, Entrapment Efficiency, In-Vitro Release"
+      },
+      "Semi-Solid & Topical (Creams / Gels / Ointments / Emulgels)": {
+        factors: ["Gelling Agent (%)", "Oil Phase (%)", "Emulsifier (%)", "Stirring Speed (rpm)"],
+        rec: "Central Composite (CCD) or Mixture Design",
+        tests: "pH, Viscosity & Rheology, Spreadability, Extrudability, Ex-Vivo Permeation"
+      },
+      "Liquid Oral (Solutions / Suspensions / Syrups / Nanoemulsions)": {
+        factors: ["Suspending Agent (%)", "Co-solvent Ratio", "pH", "Buffer Molarity"],
+        rec: "Mixture Design or Factorial",
+        tests: "pH, Viscosity, Sedimentation Volume, Redispersibility, Microbial Limit Test"
+      },
+      "Parenteral / Injectable (Solutions / Lyophilized / In-Situ Gels)": {
+        factors: ["API Conc. (mg/mL)", "Buffer pH", "Cryoprotectant (%)", "Tonicity Agent (%)"],
+        rec: "Central Composite (CCD) or Fractional Factorial",
+        tests: "Sterility, Bacterial Endotoxins (LAL), Particulate Matter, Osmolality, Syringeability"
+      },
+      "Transdermal (Patches / Microneedles)": {
+        factors: ["Polymer Ratio", "Plasticizer (%)", "Permeation Enhancer (%)", "Drug Loading (%)"],
+        rec: "Box-Behnken (BBD) or D-Optimal",
+        tests: "Thickness, Folding Endurance, Drug Content, Skin Permeation, Adhesion"
+      },
+      "Ophthalmic (Eye Drops / Ointments / In-Situ Gels)": {
+        factors: ["Viscosity Enhancer (%)", "Buffer pH", "Preservative (%)", "Drug Conc. (%)"],
+        rec: "Box-Behnken (BBD)",
+        tests: "Sterility, Clarity, pH & Osmolality, Isotonicity, Ocular Irritation"
+      },
+      "Herbal / Phytopharmaceuticals (Extracts / Tablets / Phytosomes)": {
+        factors: ["Extraction Time (min)", "Solvent-to-Drug Ratio", "Temperature (°C)", "Ethanol (%)"],
+        rec: "Central Composite (CCD) or Box-Behnken (BBD)",
+        tests: "Organoleptic, Ash & Extractive Values, HPLC/HPTLC Fingerprinting, Heavy Metals, Microbial Load"
+      },
+      "Inhalation / Pulmonary (DPI / MDI / Nebulizer)": {
+        factors: ["API-to-Carrier Ratio", "Milling Pressure (bar)", "Fine Lactose (%)", "Flow Rate (L/min)"],
+        rec: "Central Composite (CCD) or Fractional Factorial",
+        tests: "Delivered Dose Uniformity, Cascade Impaction (ACI/NGI), MMAD & GSD, Moisture Content"
+      }
+    };
+
+    let lastCSV = "";
+
+    function openTab(id, btn) {
+      document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function init() {
+      const sel = document.getElementById("formType");
+      Object.keys(FORMULATIONS).forEach(k => {
+        const opt = document.createElement("option");
+        opt.value = k;
+        opt.textContent = k;
+        sel.appendChild(opt);
+      });
+      updateFormInfo();
+    }
+
+    function updateFormInfo() {
+      const meta = FORMULATIONS[document.getElementById("formType").value];
+      document.getElementById("formMeta").innerHTML =
+        `<strong>Recommended Design:</strong> ${meta.rec}<br><strong>Standard Evaluation Tests:</strong> ${meta.tests}`; renderFactorInputs(); }  function renderFactorInputs() { const meta = FORMULATIONS[document.getElementById("formType").value]; const design = document.getElementById("designType").value; const kSel = document.getElementById("numFactors"); if (design === "bbd" && parseInt(kSel.value, 10) < 3) kSel.value = "3"; const k = parseInt(kSel.value, 10); const wrap = document.getElementById("factorInputs"); wrap.innerHTML = ""; for (let i = 0; i < k; i++) { const def = meta.factors[i] \vert{}\vert{} `Factor ${i + 1}`;
+        const div = document.createElement("div");
+        div.innerHTML = `
+          <label>Factor ${i + 1} Name</label>
+          <input id="fn_${i}" value="${def}" />
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <input id="fl_${i}" type="number" step="any" value="1" title="Low (-1)" />
+            <input id="fh_${i}" type="number" step="any" value="10" title="High (+1)" />
+          </div>
+        `;
+        wrap.appendChild(div);
+      }
+    }
+
+    function fullFactorial(k) {
+      const rows = [];
+      const total = 1 << k;
+      for (let i = 0; i < total; i++) {
+        const row = [];
+        for (let j = 0; j < k; j++) row.push((i >> j) & 1 ? 1 : -1);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function boxBehnken(k, centers = 3) {
+      const rows = [];
+      for (let i = 0; i < k; i++) {
+        for (let j = i + 1; j < k; j++) {
+          for (const a of [-1, 1]) {
+            for (const b of [-1, 1]) {
+              const r = Array(k).fill(0);
+              r[i] = a; r[j] = b;
+              rows.push(r);
+            }
+          }
+        }
+      }
+      for (let c = 0; c < centers; c++) rows.push(Array(k).fill(0));
+      return rows;
+    }
+
+    function ccdFaceCentered(k, centers = 3) {
+      const rows = fullFactorial(k);
+      for (let i = 0; i < k; i++) {
+        const lo = Array(k).fill(0); lo[i] = -1; rows.push(lo);
+        const hi = Array(k).fill(0); hi[i] = 1; rows.push(hi);
+      }
+      for (let c = 0; c < centers; c++) rows.push(Array(k).fill(0));
+      return rows;
+    }
+
+    function generateMatrix() {
+      const design = document.getElementById("designType").value;
+      const k = parseInt(document.getElementById("numFactors").value, 10);
+      if (design === "bbd" && k < 3) {
+        document.getElementById("matrixOut").innerHTML = `<div class="note warn">Box-Behnken requires at least 3 factors.</div>`;
+        return;
+      }
+      const names = [], lows = [], highs = [];
+      for (let i = 0; i < k; i++) {
+        names.push(document.getElementById(`fn_${i}`).value || `X${i + 1}`); lows.push(parseFloat(document.getElementById(`fl_${i}`).value));
+        highs.push(parseFloat(document.getElementById(`fh_${i}`).value)); } const coded = design === "bbd" ? boxBehnken(k) : (design === "ccd" ? ccdFaceCentered(k) : fullFactorial(k)); const headers = ["Run", ...names, "Response 1", "Response 2"]; let html = `<table><thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>`;
+      const csvLines = [headers.join(",")];
+      coded.forEach((r, idx) => {
+        const vals = r.map((v, j) => {
+          const mid = (highs[j] + lows[j]) / 2;
+          const half = (highs[j] - lows[j]) / 2;
+          return (mid + v * half).toFixed(3);
+        });
+        html += `<tr><td>${idx + 1}</td>${vals.map(v => `<td>${v}</td>`).join("")}<td></td><td></td></tr>`;
+        csvLines.push([idx + 1, ...vals, "", ""].join(","));
+      });
+      html += "</tbody></table>";
+      lastCSV = csvLines.join("\n");
+      document.getElementById("matrixOut").innerHTML = html;
+    }
+
+    function downloadCSV() {
+      if (!lastCSV) generateMatrix();
+      const blob = new Blob([lastCSV], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "doe_run_matrix.csv";
+      a.click();
+    }
+
+    async function fetchDrugData() {
+      const q = document.getElementById("drugName").value.trim();
+      if (!q) return;
+      document.getElementById("drugStatus").textContent = `Fetching live records for "${q}"...`;  // 1. PubChem properties + solubility try { const propRes = await fetch( `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(q)}/property/MolecularFormula,MolecularWeight,XLogP,TPSA,HBondDonorCount,HBondAcceptorCount/JSON`
+        );
+        if (propRes.ok) {
+          const pj = await propRes.json();
+          const p = pj.PropertyTable.Properties[0];
+          document.getElementById("pubchemOut").innerHTML = `
+            <table>
+              <tr><th>CID</th><td>${p.CID}</td><th>Formula</th><td>${p.MolecularFormula}</td></tr>
+              <tr><th>MW</th><td>${p.MolecularWeight}</td><th>XLogP</th><td>${p.XLogP ?? "N/A"}</td></tr>
+              <tr><th>TPSA</th><td>${p.TPSA ?? "N/A"}</td><th>H-Bond D / A</th><td>${p.HBondDonorCount} /${p.HBondAcceptorCount}</td></tr>
+            </table>`;
+
+          // Solubility from PUG-View
+          const viewRes = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/compound/${p.CID}/JSON`);
+          const notes = [];
+          if (viewRes.ok) {
+            const vj = await viewRes.json();
+            const walk = nodes => {
+              (nodes || []).forEach(n => {
+                if ((n.TOCHeading || "").toLowerCase().includes("solubility")) {
+                  (n.Information || []).forEach(info => {
+                    ((info.Value || {}).StringWithMarkup || []).forEach(s => {
+                      if (s.String && !notes.includes(s.String)) notes.push(s.String);
+                    });
+                  });
+                }
+                if (n.Section) walk(n.Section);
+              });
+            };
+            walk((vj.Record || {}).Section);
+          }
+          document.getElementById("drugSolOut").innerHTML = notes.length
+            ? notes.slice(0, 5).map(t => `<p style="margin:4px 0;">&bull; ${t}</p>`).join("") : "No solubility text returned in PubChem PUG-View for this compound."; } else { document.getElementById("pubchemOut").textContent = "No matching PubChem compound found."; document.getElementById("drugSolOut").textContent = "No solubility data available."; } } catch (e) { document.getElementById("pubchemOut").textContent = "PubChem request failed."; }  // 2. openFDA Class + Formulations try { const fdaRes = await fetch( `https://api.fda.gov/drug/label.json?search=openfda.generic_name:"${encodeURIComponent(q)}"&limit=8`
+        );
+        if (fdaRes.ok) {
+          const fj = await fdaRes.json();
+          const classes = new Set();
+          const rows = (fj.results || []).map(item => {
+            const o = item.openfda || {};
+            (o.pharm_class_epc || []).forEach(c => classes.add(c));
+            (o.pharm_class_moa || []).forEach(c => classes.add(c));
+            return `<tr>
+              <td>${(o.brand_name || ["N/A"]).join(", ")}</td>
+              <td>${(o.dosage_form || ["N/A"]).join(", ")}</td>
+              <td>${(o.route || ["N/A"]).join(", ")}</td>
+              <td>${(o.manufacturer_name || ["N/A"]).join(", ")}</td>
+              <td>${(o.application_number || ["N/A"]).join(", ")}</td>
+            </tr>`;
+          });
+          document.getElementById("drugClassOut").textContent =
+            classes.size ? Array.from(classes).join(", ") : "No pharmacologic class returned in openFDA.";
+          document.getElementById("fdaOut").innerHTML = rows.length
+            ? `<table><thead><tr><th>Brand</th><th>Dosage Form</th><th>Route</th><th>Manufacturer</th><th>App No.</th></tr></thead><tbody>${rows.join("")}</tbody></table>` : "No openFDA product labels found."; } else { document.getElementById("drugClassOut").textContent = "No openFDA class data found."; document.getElementById("fdaOut").textContent = "No matching openFDA labels found."; } } catch (e) { document.getElementById("fdaOut").textContent = "openFDA request failed."; }  // 3. DailyMed SPLs try { const dmRes = await fetch( `https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json?drug_name=${encodeURIComponent(q)}&pagesize=5`
+        );
+        if (dmRes.ok) {
+          const dj = await dmRes.json();
+          const items = dj.data || [];
+          document.getElementById("dailymedOut").innerHTML = items.length
+            ? `<table><thead><tr><th>Title</th><th>Set ID</th><th>Published</th></tr></thead><tbody>` +
+              items.map(i => `<tr><td>${i.title}</td><td>${i.setid}</td><td>${i.published_date || "N/A"}</td></tr>`).join("") +
+              `</tbody></table>`
+            : "No DailyMed SPL records found.";
+        }
+      } catch (e) {
+        document.getElementById("dailymedOut").textContent = "DailyMed request failed (browser CORS or network).";
+      }
+
+      document.getElementById("drugStatus").textContent = `Updated live results for "${q}".`;
+    }
+
+    function calcCalibration() {
+      const xs = document.getElementById("calX").value.split(",").map(Number).filter(n => !isNaN(n));
+      const ys = document.getElementById("calY").value.split(",").map(Number).filter(n => !isNaN(n));
+      if (xs.length !== ys.length || xs.length < 3) {
+        document.getElementById("calOut").innerHTML = `<div class="note warn">Enter at least 3 matching concentration and response values.</div>`;
+        return;
+      }
+      const n = xs.length;
+      const mx = xs.reduce((a, b) => a + b, 0) / n;
+      const my = ys.reduce((a, b) => a + b, 0) / n;
+      let sxy = 0, sxx = 0;
+      for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; }
+      const slope = sxy / sxx;
+      const intercept = my - slope * mx;
+      let ssRes = 0, ssTot = 0;
+      for (let i = 0; i < n; i++) {
+        ssRes += (ys[i] - (slope * xs[i] + intercept)) ** 2;
+        ssTot += (ys[i] - my) ** 2;
+      }
+      const r2 = ssTot > 0 ? 1 - ssRes / ssTot : 1;
+      const sigma = Math.sqrt(ssRes / Math.max(n - 2, 1));
+      const lod = slope !== 0 ? (3.3 * sigma) / slope : NaN;
+      const loq = slope !== 0 ? (10 * sigma) / slope : NaN;
+      document.getElementById("calOut").innerHTML = `
+        <div class="metrics">
+          <div class="metric"><div class="label">Slope (m)</div><div class="val">${slope.toFixed(4)}</div></div>
+          <div class="metric"><div class="label">Intercept (b)</div><div class="val">${intercept.toFixed(4)}</div></div>
+          <div class="metric"><div class="label">R&sup2;</div><div class="val">${r2.toFixed(5)}</div></div>
+          <div class="metric"><div class="label">Est. LOD</div><div class="val">${lod.toFixed(3)}</div></div>
+          <div class="metric"><div class="label">Est. LOQ</div><div class="val">${loq.toFixed(3)}</div></div>
+        </div>`;
+    }
+
+    function calcF1F2() {
+      const r = document.getElementById("refProf").value.split(",").map(Number).filter(n => !isNaN(n));
+      const t = document.getElementById("testProf").value.split(",").map(Number).filter(n => !isNaN(n));
+      if (r.length !== t.length || r.length === 0) {
+        document.getElementById("f2Out").innerHTML = `<div class="note warn">Reference and Test must have the same number of time points.</div>`;
+        return;
+      }
+      const n = r.length;
+      const sumAbs = r.reduce((s, rv, i) => s + Math.abs(rv - t[i]), 0);
+      const sumR = r.reduce((s, rv) => s + rv, 0);
+      const f1 = (sumAbs / sumR) * 100;
+      const sumSq = r.reduce((s, rv, i) => s + (rv - t[i]) ** 2, 0);
+      const f2 = 50 * Math.log10(Math.pow(1 + sumSq / n, -0.5) * 100);
+      const similar = f2 >= 50 && f1 <= 15;
+      document.getElementById("f2Out").innerHTML = `
+        <div class="metrics">
+          <div class="metric"><div class="label">Difference Factor (f1) [0–15]</div><div class="val">${f1.toFixed(2)}</div></div>
+          <div class="metric"><div class="label">Similarity Factor (f2) [50–100]</div><div class="val">${f2.toFixed(2)}</div></div>
+        </div>
+        <div class="note ${similar ? "ok" : "warn"}">
+          ${similar ? "Profiles are SIMILAR to the marketed product (meets FDA/EMA criteria)." : "Profiles are NOT similar. Consider re-optimizing formulation factors."}
+        </div>`;
+    }
+
+    init();
+  </script>
+</body>
+</html>
