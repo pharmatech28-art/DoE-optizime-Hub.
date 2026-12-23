@@ -288,10 +288,10 @@
         </div>
         <p id="lookupStatus" class="hint">Ready for query.</p>
         <div class="grid" style="margin-top:12px;">
-          <div class="kpi"><small>Pharmacologic Class</small><div id="classBox" class="hint">Pending</div></div>
+          <div class="kpi"><small>Pharmacologic Action / Class</small><div id="classBox" class="hint">Pending</div></div>
           <div class="kpi"><small>BCS Classification</small><div id="bcsBox" class="hint">Pending</div></div>
           <div class="kpi"><small>Partition Coefficient (logP)</small><div id="logpBox" class="hint">Pending</div></div>
-          <div class="kpi"><small>Solubility Notes</small><div id="solBox" class="hint">Pending</div></div>
+          <div class="kpi"><small>Solubility Notes (with Solvent Categories &amp; Best Solvent)</small><div id="solBox" class="hint">Pending</div></div>
           <div class="kpi"><small>Best Soluble Solvent</small><div id="solventBox" class="hint">Pending</div></div>
         </div>
         <div class="banner" style="margin-top:14px;">
@@ -365,7 +365,7 @@
             <li>Prepare a stock solution of <strong>quinine</strong> in a compatible solvent/acidic medium, sonicate, and confirm clarity.</li>
             <li>Dilute serially into the drug-dependent range (<strong>2, 4, 6, 8, 10 µg/mL</strong>) using the selected buffer and co-solvent.</li>
             <li>Zero the detector at <strong>334 nm</strong> using the matched blank (same buffer + co-solvent without API).</li>
-            <li>Measure standards in ascending order, fit y = mx + b, and verify R&sup2; &ge; 0.999 before assaying unknowns.</li>
+            <li>Measure standards in ascending order, fit y = mx + b, and confirm R&sup2; &ge; 0.999 before assaying unknowns.</li>
           </ol>
         </div>
       </div>
@@ -423,51 +423,95 @@
       }
     };
 
+    const FDA_ALIAS = {
+      paracetamol: "acetaminophen"
+    };
+
     const DRUG_PROFILES = {
       quinine: {
+        action: "Antimalarial (blood schizonticide; inhibits heme polymerization in Plasmodium spp.)",
         bcs: "BCS Class II (Est.)",
         wavelength: 334,
         conc: "2, 4, 6, 8, 10",
         resp: "0.18, 0.37, 0.55, 0.74, 0.92",
         buffer: "0.1 N HCl / Sulfuric acid 0.05 M (Fluorescence/UV)",
         cosolvent: "Methanol (HPLC/UV grade, 10–30%)",
-        blank: "0.05 M H2SO4 / matched diluent (no quinine)"
+        blank: "0.05 M H2SO4 / matched diluent (no quinine)",
+        solubilityCategories: {
+          freely: "Ethanol, chloroform, dilute acids (as sulfate/HCl salts)",
+          sparingly: "Water (free base: very slightly soluble)",
+          practicallyInsoluble: "Ether (low polarity)",
+          insoluble: "Aliphatic hydrocarbons / mineral oil",
+          best: "Ethanol (or 0.1 N HCl / dilute H2SO4 for aqueous assay)"
+        }
       },
       metformin: {
+        action: "Antidiabetic / Biguanide (reduces hepatic gluconeogenesis & improves insulin sensitivity)",
         bcs: "BCS Class III (Est.)",
         wavelength: 233,
         conc: "2, 5, 8, 11, 14",
         resp: "0.16, 0.41, 0.65, 0.89, 1.14",
         buffer: "Potassium phosphate buffer pH 6.8 (USP)",
         cosolvent: "Acetonitrile (low UV cutoff, 10–40%)",
-        blank: "Phosphate buffer pH 6.8 (no metformin)"
+        blank: "Phosphate buffer pH 6.8 (no metformin)",
+        solubilityCategories: {
+          freely: "Water (as Metformin HCl)",
+          sparingly: "Alcohol / Ethanol",
+          practicallyInsoluble: "Acetone, methylene chloride",
+          insoluble: "Ether, chloroform",
+          best: "Water / Potassium phosphate buffer pH 6.8"
+        }
       },
       ibuprofen: {
+        action: "NSAID — Analgesic, Antipyretic & Anti-inflammatory (COX-1/COX-2 inhibitor)",
         bcs: "BCS Class II (Est.)",
         wavelength: 222,
         conc: "5, 10, 15, 20, 25",
         resp: "0.21, 0.43, 0.64, 0.86, 1.07",
         buffer: "Phosphate-buffered saline (PBS) pH 7.4",
         cosolvent: "Methanol (HPLC/UV grade, 10–30%)",
-        blank: "PBS pH 7.4 + matched methanol (no ibuprofen)"
+        blank: "PBS pH 7.4 + matched methanol (no ibuprofen)",
+        solubilityCategories: {
+          freely: "Ethanol, methanol, acetone, chloroform",
+          sparingly: "Aqueous alkaline buffers (pH ≥ 6.8–7.4)",
+          practicallyInsoluble: "Water (acidic/neutral pH)",
+          insoluble: "0.1 N HCl (unionized free acid)",
+          best: "Methanol / Ethanol (or PBS pH 7.4 for dissolution)"
+        }
       },
       paracetamol: {
+        action: "Analgesic & Antipyretic (non-opioid; central COX inhibition)",
         bcs: "BCS Class I / III (Est.)",
         wavelength: 243,
         conc: "2, 6, 10, 14, 18",
         resp: "0.15, 0.44, 0.73, 1.02, 1.31",
         buffer: "0.1 N HCl / Sodium acetate buffer pH 4.5",
         cosolvent: "Methanol (HPLC/UV grade, 10–30%)",
-        blank: "0.1 N HCl / matched diluent (no paracetamol)"
+        blank: "0.1 N HCl / matched diluent (no paracetamol)",
+        solubilityCategories: {
+          freely: "Ethanol, methanol, boiling water, alkali hydroxide solutions",
+          sparingly: "Cold water, acetone",
+          practicallyInsoluble: "Chloroform, ether",
+          insoluble: "Hexane, petroleum ether",
+          best: "Methanol / Ethanol (or 0.1 N HCl / warm water for assay)"
+        }
       },
       acetaminophen: {
+        action: "Analgesic & Antipyretic (non-opioid; central COX inhibition)",
         bcs: "BCS Class I / III (Est.)",
         wavelength: 243,
         conc: "2, 6, 10, 14, 18",
         resp: "0.15, 0.44, 0.73, 1.02, 1.31",
         buffer: "0.1 N HCl / Sodium acetate buffer pH 4.5",
         cosolvent: "Methanol (HPLC/UV grade, 10–30%)",
-        blank: "0.1 N HCl / matched diluent (no acetaminophen)"
+        blank: "0.1 N HCl / matched diluent (no acetaminophen)",
+        solubilityCategories: {
+          freely: "Ethanol, methanol, boiling water, alkali hydroxide solutions",
+          sparingly: "Cold water, acetone",
+          practicallyInsoluble: "Chloroform, ether",
+          insoluble: "Hexane, petroleum ether",
+          best: "Methanol / Ethanol (or 0.1 N HCl / warm water for assay)"
+        }
       }
     };
 
@@ -638,29 +682,50 @@
       a.click();
     }
 
-    function inferBestSolvent(xlogp, notesText) {
-      const text = (notesText || "").toLowerCase();
-      const matches = [];
-      const candidates = [
+    function buildSolubilityBreakdown(drugName, xlogp, notes) {
+      const key = (drugName || "").trim().toLowerCase();
+      if (DRUG_PROFILES[key] && DRUG_PROFILES[key].solubilityCategories) {
+        return DRUG_PROFILES[key].solubilityCategories;
+      }
+      const solventList = [
         ["ethanol", "Ethanol"],
         ["methanol", "Methanol"],
         ["acetonitrile", "Acetonitrile"],
         ["dmso", "DMSO"],
-        ["chloroform", "Chloroform"],
         ["acetone", "Acetone"],
+        ["chloroform", "Chloroform"],
+        ["ether", "Ether"],
         ["water", "Water"],
-        ["buffer", "Aqueous buffer"]
+        ["hexane", "Hexane"]
       ];
-      candidates.forEach(([key, label]) => {
-        if (text.includes(key)) matches.push(label);
+      const buckets = { freely: [], sparingly: [], practicallyInsoluble: [], insoluble: [] };
+      (notes || []).forEach(line => {
+        const low = line.toLowerCase();
+        solventList.forEach(([k, label]) => {
+          if (!low.includes(k)) return;
+          if (low.includes("practically insoluble") || low.includes("very slightly")) {
+            if (!buckets.practicallyInsoluble.includes(label)) buckets.practicallyInsoluble.push(label);
+          } else if (low.includes("insoluble")) {
+            if (!buckets.insoluble.includes(label)) buckets.insoluble.push(label);
+          } else if (low.includes("sparingly") || low.includes("slightly soluble")) {
+            if (!buckets.sparingly.includes(label)) buckets.sparingly.push(label);
+          } else if (low.includes("freely") || low.includes("very soluble") || low.includes("soluble")) {
+            if (!buckets.freely.includes(label)) buckets.freely.push(label);
+          }
+        });
       });
-      if (matches.length) return `Best reported: ${matches.slice(0, 3).join(", ")}`;
-      if (typeof xlogp === "number" && !Number.isNaN(xlogp)) {
-        if (xlogp < 1) return "Suggested starting pick: Water / aqueous buffers or methanol";
-        if (xlogp <= 3.5) return "Suggested starting pick: Ethanol or buffer + methanol/acetonitrile";
-        return "Suggested starting pick: DMSO, ethanol, or lipid/organic cosolvents";
-      }
-      return "Verify in PubChem/USP monograph";
+
+      const best = buckets.freely.length
+        ? buckets.freely.slice(0, 2).join(", ")
+        : (typeof xlogp === "number" && xlogp < 1 ? "Water / Aqueous buffer" : (xlogp <= 3.5 ? "Ethanol / Methanol" : "DMSO / Ethanol"));
+
+      return {
+        freely: buckets.freely.join(", ") || (typeof xlogp === "number" && xlogp < 1 ? "Water, Methanol" : "Ethanol, Methanol, DMSO"),
+        sparingly: buckets.sparingly.join(", ") || "Verify experimentally in pH 4.5–7.4 buffers",
+        practicallyInsoluble: buckets.practicallyInsoluble.join(", ") || (typeof xlogp === "number" && xlogp > 2 ? "Water (neutral pH)" : "Non-polar solvents (e.g., ether)"),
+        insoluble: buckets.insoluble.join(", ") || "Hydrocarbons / hexane",
+        best
+      };
     }
 
     function logpGuidance(xlogp) {
@@ -672,6 +737,8 @@
     async function runLookup() {
       const q = document.getElementById("apiInput").value.trim();
       if (!q) return;
+      const key = q.toLowerCase();
+      const fdaQuery = FDA_ALIAS[key] || q;
       document.getElementById("lookupStatus").textContent = `Querying live sources for "${q}"...`;
       let xlogpVal = null;
       let notes = [];
@@ -696,18 +763,32 @@
             });
             walk(((await vr.json()).Record || {}).Section);
           }
-          document.getElementById("solBox").textContent = notes[0] || "No solubility text returned.";
-          document.getElementById("solventBox").textContent = inferBestSolvent(xlogpVal, notes.slice(0, 5).join(" "));
         }
-      } catch { document.getElementById("propTable").innerHTML = `<div class="banner warn">PubChem lookup failed.</div>`; }
+      } catch {
+        document.getElementById("propTable").innerHTML = `<div class="banner warn">PubChem lookup failed.</div>`;
+      }
+
+      const solBreak = buildSolubilityBreakdown(q, xlogpVal, notes);
+      document.getElementById("solBox").innerHTML =
+        `<strong>Freely soluble:</strong> ${solBreak.freely}<br>` +
+        `<strong>Sparingly soluble:</strong> ${solBreak.sparingly}<br>` +
+        `<strong>Practically insoluble:</strong> ${solBreak.practicallyInsoluble}<br>` +
+        `<strong>Insoluble:</strong> ${solBreak.insoluble}<br>` +
+        `<strong>Best solvent:</strong> ${solBreak.best}` +
+        (notes[0] ? `<br><span class="hint">${notes[0]}</span>` : "");
+      document.getElementById("solventBox").textContent = `Best solvent: ${solBreak.best}`;
 
       const bcsBase = estimateBcsClass(xlogpVal, notes.slice(0, 5).join(" "), q);
       const catKey = document.getElementById("formCategory").value;
       document.getElementById("bcsBox").textContent = formatBcsForCategory(bcsBase, catKey);
       applyDrugCalibrationProfile(q, bcsBase);
 
+      if (DRUG_PROFILES[key] && DRUG_PROFILES[key].action) {
+        document.getElementById("classBox").textContent = DRUG_PROFILES[key].action;
+      }
+
       try {
-        const fr = await fetch(`https://api.fda.gov/drug/label.json?search=openfda.generic_name:"${encodeURIComponent(q)}"&limit=6`);
+        const fr = await fetch(`https://api.fda.gov/drug/label.json?search=openfda.generic_name:"${encodeURIComponent(fdaQuery)}"&limit=6`);
         if (fr.ok) {
           const results = (await fr.json()).results || [];
           const cls = new Set();
@@ -716,18 +797,24 @@
             (o.pharm_class_epc || []).forEach(c => cls.add(c));
             return `<tr><td>${(o.brand_name || ["N/A"]).join(", ")}</td><td>${(o.dosage_form || ["N/A"]).join(", ")}</td><td>${(o.route || ["N/A"]).join(", ")}</td></tr>`;
           }).join("");
-          document.getElementById("classBox").textContent = Array.from(cls).join(", ") || "Not listed";
+          if (!DRUG_PROFILES[key] || !DRUG_PROFILES[key].action) {
+            document.getElementById("classBox").textContent = Array.from(cls).join(", ") || "Not listed";
+          }
           document.getElementById("fdaTable").innerHTML = `<table><thead><tr><th>Brand</th><th>Dosage Form</th><th>Route</th></tr></thead><tbody>${rows}</tbody></table>`;
         }
-      } catch { document.getElementById("fdaTable").innerHTML = `<div class="banner warn">openFDA lookup failed.</div>`; }
+      } catch {
+        document.getElementById("fdaTable").innerHTML = `<div class="banner warn">openFDA lookup failed.</div>`;
+      }
 
       try {
-        const dr = await fetch(`https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json?drug_name=${encodeURIComponent(q)}&pagesize=5`);
+        const dr = await fetch(`https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json?drug_name=${encodeURIComponent(fdaQuery)}&pagesize=5`);
         if (dr.ok) {
           const rows = ((await dr.json()).data || []).map(d => `<tr><td>${d.title}</td><td>${d.setid}</td></tr>`).join("");
           document.getElementById("dmTable").innerHTML = `<table><thead><tr><th>DailyMed Title</th><th>Set ID</th></tr></thead><tbody>${rows}</tbody></table>`;
         }
-      } catch { document.getElementById("dmTable").innerHTML = `<div class="banner warn">DailyMed lookup failed.</div>`; }
+      } catch {
+        document.getElementById("dmTable").innerHTML = `<div class="banner warn">DailyMed lookup failed.</div>`;
+      }
       document.getElementById("lookupStatus").textContent = `Completed lookup for "${q}".`;
     }
 
